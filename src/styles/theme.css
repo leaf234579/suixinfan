@@ -1,0 +1,334 @@
+/* ============================================
+   随心翻 Translation — 薰衣草主题（Lavender Aesthetics）
+   ============================================ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* === 薰衣草紫色系 === */
+  --lavender-50: #f5eefa;
+  --lavender-100: #e8e0f3;
+  --lavender-300: #d4c6e8;
+  --lavender-400: #c5b4e0;
+  --lavender-500: #b8a9c9;
+  --lavender-600: #9b8bb8;
+  --lavender-700: #8b7ba8;
+  --lavender-800: #6b5b7f;
+
+  /* === 中性色 === */
+  --white: #ffffff;
+  --white-80: rgba(255, 255, 255, 0.85);
+  --white-60: rgba(255, 255, 255, 0.6);
+  --white-20: rgba(255, 255, 255, 0.2);
+
+  /* === 功能色 === */
+  --color-success: #7cb87c;
+  --color-warning: #e8a84c;
+  --color-error: #d46464;
+
+  /* === 字体 === */
+  --font-artistic: "Playfair Display", "Noto Serif SC",
+    "Source Han Serif SC", STSong, SimSun, Georgia, "Times New Roman", serif;
+  --font-ui: "Inter", "PingFang SC", "Microsoft YaHei", "Segoe UI",
+    sans-serif;
+
+  /* === 圆角与阴影（无框风格） === */
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+
+  --shadow-window: 0 8px 32px rgba(107, 91, 127, 0.25);
+  --shadow-card: 0 4px 16px rgba(107, 91, 127, 0.15);
+  --shadow-result: 0 10px 40px rgba(107, 91, 127, 0.3);
+}
+
+/* ============ 基础重置 ============ */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--lavender-800);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+button {
+  font-family: var(--font-ui);
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+}
+
+input,
+textarea,
+select {
+  font-family: var(--font-ui);
+  user-select: text;
+}
+
+/* ============ 无框窗口外层（卡片铺满窗口，无透明留白带） ============ */
+.window-frame {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  display: flex;
+}
+
+.window-card {
+  flex: 1;
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ============ 自定义标题栏 ============ */
+.titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 8px 20px;
+  cursor: grab;
+}
+
+.titlebar:active {
+  cursor: grabbing;
+}
+
+.titlebar-title {
+  font-family: var(--font-artistic);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: var(--white);
+  text-shadow: 0 1px 2px rgba(107, 91, 127, 0.2);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.titlebar-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.titlebar-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.22);
+  transition: all 150ms ease;
+}
+
+.titlebar-btn:hover {
+  background: rgba(255, 255, 255, 0.38);
+}
+
+.titlebar-btn.close:hover {
+  background: #e8a0a0;
+}
+
+/* ============ 卡片 ============ */
+.card-white {
+  background: var(--white);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+}
+
+/* ============ 胶囊按钮 ============ */
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--lavender-700);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-card);
+  transition: all 150ms ease;
+}
+
+.btn-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(107, 91, 127, 0.22);
+}
+
+.btn-pill:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+
+.btn-pill.primary {
+  background: var(--lavender-800);
+  color: var(--white);
+}
+
+.btn-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ============ 滚动条 ============ */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(107, 91, 127, 0.25);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 91, 127, 0.4);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ============ 3D 悬浮球（折叠模式） ============ */
+.ball-stage-column {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 6px;
+  background: transparent;
+}
+
+.ball-label {
+  font-family: var(--font-artistic);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--lavender-700);
+  white-space: nowrap;
+  cursor: pointer;
+  padding-bottom: 4px;
+  text-shadow:
+    0 0 5px rgba(255, 255, 255, 0.95),
+    0 0 12px rgba(255, 255, 255, 0.75),
+    0 1px 2px rgba(255, 255, 255, 0.9);
+}
+
+.ball-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 500px;
+  background: transparent;
+}
+
+.ball-sway {
+  animation: ball-sway 6s ease-in-out infinite;
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+
+@keyframes ball-sway {
+  0%,
+  100% {
+    transform: rotateY(-16deg) translateY(0);
+  }
+  25% {
+    transform: rotateY(16deg) translateY(-4px);
+  }
+  50% {
+    transform: rotateY(-8deg) translateY(-2px);
+  }
+  75% {
+    transform: rotateY(10deg) translateY(-5px);
+  }
+}
+
+.ball-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow:
+    0 5px 16px rgba(107, 91, 127, 0.35),
+    0 2px 5px rgba(0, 0, 0, 0.15),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.12),
+    inset 0 4px 10px rgba(255, 255, 255, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+}
+
+.ball-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.ball-expand-hint {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(107, 91, 127, 0.85);
+  color: #fff;
+  font-size: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: all 150ms ease;
+}
+
+.ball-expand-hint:hover {
+  background: var(--lavender-800);
+  transform: scale(1.1);
+}
+
+/* ============ 禁止图片拖拽 ============ */
+img.no-drag {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* ============ 文本选中 ============ */
+.text-selectable {
+  user-select: text;
+  cursor: text;
+}
