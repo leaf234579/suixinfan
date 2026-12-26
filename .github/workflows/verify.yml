@@ -1,10 +1,16 @@
 name: Verify published desktop apps
 on:
   workflow_dispatch:
+    inputs:
+      intel_only:
+        type: boolean
+        description: Test the Intel Mac build only
+        default: false
 permissions:
   contents: read
 jobs:
   windows:
+    if: ${{ !inputs.intel_only }}
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -34,7 +40,7 @@ jobs:
             if (!$app.HasExited) { $app.Kill() }
           }
   macos:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.intel_only && 'macos-15-intel' || 'macos-latest' }}
     timeout-minutes: 10
     steps:
       - name: Mount and launch the published app
