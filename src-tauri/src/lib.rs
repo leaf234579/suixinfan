@@ -971,7 +971,7 @@ fn position_in_virtual_screen(pos: &config::Position, small: bool) -> bool {
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = pos;
+        let _ = (pos, small);
         true
     }
 }

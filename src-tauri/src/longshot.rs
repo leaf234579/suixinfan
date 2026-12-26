@@ -1,5 +1,6 @@
 //! 前台窗口滚动长截图：连续滚轮、截图和重叠拼接。
 
+#[cfg(any(windows, test))]
 use crate::capture;
 use image::RgbaImage;
 #[cfg(target_os = "macos")]
