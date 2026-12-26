@@ -17,7 +17,18 @@ pub fn ocr_image_for_language(img: &RgbaImage, source: &str) -> Result<String, S
         let _ = RoInitialize(RO_INIT_MULTITHREADED);
     }
 
-    let bitmap = decode_to_software_bitmap(img)?;
+    // 仅调整识别用的副本，历史记录保留原始选区的像素。
+    let limit = OcrEngine::MaxImageDimension().map_err(|e| e.to_string())?;
+    let largest = img.width().max(img.height());
+    let resized = if largest > limit && limit > 0 {
+        let scale = |n: u32| ((n as f64 * limit as f64 / largest as f64).round() as u32).max(1);
+        Some(image::imageops::thumbnail(img, scale(img.width()), scale(img.height())))
+    } else if img.height() < 48 && largest <= limit / 2 {
+        Some(image::imageops::resize(img, img.width() * 2, img.height() * 2, image::imageops::FilterType::CatmullRom))
+    } else {
+        None
+    };
+    let bitmap = decode_to_software_bitmap(resized.as_ref().unwrap_or(img))?;
     let result = recognize_for_language(&bitmap, source);
     let _ = bitmap.Close();
     result
@@ -37,9 +48,32 @@ fn recognize(engine: &OcrEngine, bitmap: &SoftwareBitmap) -> Result<String, Stri
         if !text.is_empty() {
             text.push('\n');
         }
-        text.push_str(&t.to_string_lossy());
+        text.push_str(&join_han_words(&t.to_string_lossy()));
     }
     Ok(text.trim().to_string())
+}
+
+// Windows OCR 往往在每个汉字之间加一个空格。保留英文分词、数字和列间距。
+fn join_han_words(line: &str) -> String {
+    fn is_han_or_punctuation(c: char) -> bool {
+        matches!(c, '㐀'..='鿿' | '、' | '。' | '，' | '：' | '；' | '？' | '！' | '（' | '）' | '《' | '》')
+    }
+    let mut iter = line.chars().peekable();
+    let mut result = String::with_capacity(line.len());
+    let mut prev_han = false;
+    while let Some(c) = iter.next() {
+        if c != ' ' || !prev_han || !iter.peek().is_some_and(|&next| is_han_or_punctuation(next)) {
+            result.push(c);
+        }
+        prev_han = is_han_or_punctuation(c);
+    }
+    result
+}
+
+#[test]
+fn cleans_ocr_spacing_without_merging_english_or_columns() {
+    assert_eq!(join_han_words("第 04 行 ： 我 今 天 正 在 测 试 翻 译 软 件 。"), "第 04 行：我今天正在测试翻译软件。");
+    assert_eq!(join_han_words("学 习 Rust and Go  程 序  设 计"), "学习 Rust and Go  程序  设计");
 }
 
 fn recognize_for_language(bitmap: &SoftwareBitmap, source: &str) -> Result<String, String> {
