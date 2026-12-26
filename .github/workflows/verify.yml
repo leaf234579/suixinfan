@@ -1,0 +1,71 @@
+name: Verify published desktop apps
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install and launch the published app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $setup = "SuixinTranslate-Setup-x64.exe"
+          gh release download v0.4.0 -p $setup -p SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw "Download failed" }
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          if ("$hash  $setup" -cnotin (Get-Content SHA256SUMS.txt)) { throw "Checksum mismatch" }
+          $dest = Join-Path $env:RUNNER_TEMP "SuixinCheck"
+          $install = Start-Process -FilePath (Resolve-Path $setup) -ArgumentList "/S","/D=$dest" -WindowStyle Hidden -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer failed" }
+          $binary = Get-ChildItem -LiteralPath $dest -Filter *.exe | Where-Object Name -NotMatch 'uninstall' | Select-Object -First 1
+          if (!$binary) { throw "Installed program missing" }
+          $app = Start-Process -FilePath $binary.FullName -PassThru
+          try {
+            Start-Sleep -Seconds 14
+            $app.Refresh()
+            if ($app.HasExited -or !$app.MainWindowHandle -or !$app.Responding) { throw "No responsive window" }
+            if (!(Test-Path "$env:APPDATA/com.tranilation.app/tranilation.db")) { throw "Database missing" }
+            Write-Host "Startup OK, window $($app.MainWindowTitle)"
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: Mount and launch the published app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          dmg=SuixinTranslate-macOS-universal.dmg
+          gh release download v0.4.0 -p "$dmg" -p SHA256SUMS.txt
+          grep "  $dmg$" SHA256SUMS.txt | shasum -a 256 --check
+          hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/mnt" "$dmg"
+          cp -R "$RUNNER_TEMP/mnt/"*.app "$RUNNER_TEMP/SuixinCheck.app"
+          hdiutil detach "$RUNNER_TEMP/mnt"
+          app="$RUNNER_TEMP/SuixinCheck.app"
+          codesign --verify --deep --strict "$app"
+          executable=$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")
+          "$app/Contents/MacOS/$executable" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 12
+          kill -0 "$pid"
+          test -s "$HOME/Library/Application Support/com.tranilation.app/tranilation.db"
+          cat > check.swift <<'SWIFT'
+          import CoreGraphics
+          let pid = Int(CommandLine.arguments[1])!
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+          let own = windows.filter { $0[kCGWindowOwnerPID as String] as? Int == pid }
+          guard own.contains(where: { window in
+              guard let b = window[kCGWindowBounds as String] as? [String: Double] else { return false }
+              return (b["Width"] ?? 0) >= 320 && (b["Height"] ?? 0) >= 400
+          }) else { fatalError("Dashboard not visible") }
+          print("Startup OK, dashboard on screen")
+          SWIFT
+          swift check.swift "$pid"
