@@ -48,7 +48,7 @@ export default function CaptureOverlay() {
     orig: Rect;
   } | null>(null);
   const lastMouse = useRef({ x: -1, y: -1 });
-  const pendingMove = useRef<React.MouseEvent | null>(null);
+  const pendingMove = useRef<React.PointerEvent | null>(null);
   const rafId = useRef(0);
 
   const setPhaseBoth = (p: Phase) => {
@@ -154,8 +154,10 @@ export default function CaptureOverlay() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0 || !stateRef.current || confirming || longActiveRef.current || steppingRef.current) return;
+  // PointerEvent 保留缩放后的亚像素坐标，避免先取整 CSS 坐标再转换到物理像素。
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (!e.isPrimary || e.button !== 0 || !stateRef.current || confirming || longActiveRef.current || steppingRef.current) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
     const px = e.clientX;
     const py = e.clientY;
     const cur = rectRef.current;
@@ -270,13 +272,13 @@ export default function CaptureOverlay() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dpr]);
 
-  const processMouseMove = (e: React.MouseEvent) => {
+  const processPointerMove = (e: React.PointerEvent) => {
     lastMouse.current = { x: e.clientX, y: e.clientY };
     const st = stateRef.current;
     const d = dragRef.current;
     if (!d || !st) return;
     // 遮罩隐藏/恢复后鼠标键状态可能丢失：未按住左键则结束拖拽，防止选区乱跳
-    if ((e.buttons & 1) === 0 && dragRef.current) {
+    if (e.type === "pointermove" && (e.buttons & 1) === 0) {
       dragRef.current = null;
       setPhaseBoth("selected");
       return;
@@ -286,7 +288,7 @@ export default function CaptureOverlay() {
       ? Math.max(0, rectRef.current.y + rectRef.current.h - st.virtualHeight / dpr)
       : 0;
     const px = clamp(e.clientX, 0, st.virtualWidth / dpr);
-    const py = Math.max(0, e.clientY + vo);
+    const py = clamp(e.clientY, 0, st.virtualHeight / dpr) + vo;
     if (d.mode === "select") {
       const x = Math.min(d.startX, px);
       const y = Math.min(d.startY, py);
@@ -297,8 +299,8 @@ export default function CaptureOverlay() {
       const dx = px - d.startX;
       const dy = py - d.startY;
       setRectBoth({
-        x: d.orig.x + dx,
-        y: d.orig.y + dy,
+        x: clamp(d.orig.x + dx, 0, st.virtualWidth / dpr - d.orig.w),
+        y: clamp(d.orig.y + dy, 0, st.virtualHeight / dpr - d.orig.h),
         w: d.orig.w,
         h: d.orig.h,
       });
@@ -325,22 +327,27 @@ export default function CaptureOverlay() {
     }
   };
 
-  const onMouseMove = (e: React.MouseEvent) => {
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!e.isPrimary) return;
     pendingMove.current = e;
     if (!rafId.current) {
       rafId.current = requestAnimationFrame(() => {
         rafId.current = 0;
         const ev = pendingMove.current;
         pendingMove.current = null;
-        if (ev) processMouseMove(ev);
+        if (ev) processPointerMove(ev);
       });
     }
   };
 
-  const onMouseUp = () => {
+  const finishDrag = (e: React.PointerEvent) => {
+    if (!e.isPrimary) return;
     const d = dragRef.current;
-    dragRef.current = null;
     if (!d) return;
+    // 快速松手时最后一帧可能尚未绘制，按实际释放位置提交。
+    pendingMove.current = null;
+    if (e.type === "pointerup") processPointerMove(e);
+    dragRef.current = null;
     if (d.mode === "select") {
       const cur = rectRef.current;
       if (!cur || cur.w < MIN_SIZE || cur.h < MIN_SIZE) {
@@ -518,7 +525,7 @@ export default function CaptureOverlay() {
       {/* 底部工具栏（长截图时固定屏底） */}
       <div
         className="absolute flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--lavender-800)] text-white shadow-lg"
-        onMouseDown={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
         style={{
           left: toolbarFixed ? Math.min(Math.max(r.x, 8), totalW - 280) : r.x,
@@ -568,10 +575,12 @@ export default function CaptureOverlay() {
   return (
     <div
       className="fixed inset-0 overflow-hidden"
-      style={{ cursor: cursorFor(), background: "#000" }}
-      onMouseDown={onMouseDown}
-      onMouseMove={onMouseMove}
-      onMouseUp={onMouseUp}
+      style={{ cursor: cursorFor(), background: "#000", touchAction: "none" }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
+      onLostPointerCapture={finishDrag}
       onDoubleClick={onDoubleClick}
       onContextMenu={(e) => e.preventDefault()}
     >
