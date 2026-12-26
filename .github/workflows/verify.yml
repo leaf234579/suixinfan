@@ -69,3 +69,12 @@ jobs:
           print("Startup OK, dashboard on screen")
           SWIFT
           swift check.swift "$pid"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise the Apple Vision bridge with a generated text sample
+        run: |
+          clang -fobjc-arc -fblocks -framework AppKit -framework Vision -framework CoreGraphics \
+            -framework ApplicationServices -framework ServiceManagement \
+            src-tauri/src/macos.m tests/vision.m -o "$RUNNER_TEMP/vision-test"
+          "$RUNNER_TEMP/vision-test"
