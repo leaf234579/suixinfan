@@ -8,13 +8,15 @@
 
 薰衣草美学 · 无框窗口 · 3D 悬浮球 · 多窗口并存
 
-[下载主页](https://leaf234579.github.io/suixinfan/) · [Windows x64 安装包](https://github.com/leaf234579/suixinfan/releases/download/v0.4.0/SuixinTranslate-Setup-x64.exe) · [macOS 通用版](https://github.com/leaf234579/suixinfan/releases/download/v0.4.0/SuixinTranslate-macOS-universal.dmg) · [SHA-256 校验值](https://github.com/leaf234579/suixinfan/releases/download/v0.4.0/SHA256SUMS.txt)
+[下载主页](https://leaf234579.github.io/suixinfan/) · [Windows x64 安装包](https://github.com/leaf234579/suixinfan/releases/latest/download/SuixinTranslate-Setup-x64.exe) · [macOS 通用版](https://github.com/leaf234579/suixinfan/releases/latest/download/SuixinTranslate-macOS-universal.dmg) · [SHA-256 校验值](https://github.com/leaf234579/suixinfan/releases/latest/download/SHA256SUMS.txt)
 
 </div>
 
 ---
 
-## 安装 0.4.0
+## 安装与更新
+
+从 0.4.1 起，应用启动后及运行期间每 6 小时会检查 GitHub 最新正式版。检查时只请求公开的版本信息。点击主窗口的新版提示，或进入「设置 → 软件更新」查看版本说明并下载当前系统的安装包。下载完成后退出应用，再运行安装程序或替换 Mac 应用。0.4.0 需要先手动升级一次。
 
 - **Windows 10 / 11 x64** 下载并运行 EXE。若识别效果不佳，请检查 Windows 是否已安装原文语言的 OCR 组件，并在设置中指定源语言。
 - **macOS 13 及以上** 打开 DMG，将应用拖入“应用程序”。安装包兼容 Apple 芯片和 Intel。应用使用临时签名，未经 Apple 公证，系统可能阻止打开。
@@ -71,6 +73,13 @@ npm run tauri build -- --bundles nsis
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 npm run tauri build -- --target universal-apple-darwin --bundles app
 ```
+
+## 发布新版本
+
+1. 同步修改 `package.json`、`src-tauri/Cargo.toml` 和 `src-tauri/tauri.conf.json` 的版本号，并更新两个锁文件。
+2. 在 `releases/版本号.md` 编写本次更新说明，第一段用简短的纯文本总结变更，应用会直接展示。
+3. 合并至 `main` 后，Build desktop installers 会打包 Windows 与 macOS，并创建标签为 `v主版本.次版本.修订号` 的 GitHub 正式版。请确认发布任务成功，必要时手动发布两个构建产物及校验文件。保留现有的安装包文件名，供应用和网站识别。
+4. 发布后在 GitHub Actions 中运行 Verify published desktop apps 检验安装及启动。可通过 `cargo test --manifest-path src-tauri/Cargo.toml --lib live_release -- --ignored` 对真实的更新接口进行检查。
 
 ## 📁 目录结构
 
