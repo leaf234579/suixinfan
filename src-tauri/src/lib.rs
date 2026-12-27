@@ -10,6 +10,7 @@ pub mod ocr;
 pub mod ocr;
 mod shortcut;
 pub mod translate;
+mod updates;
 mod window_manager;
 
 use config::UserConfig;
@@ -1085,6 +1086,7 @@ pub fn run() {
     }
 
     let app = tauri::Builder::default()
+        .manage(updates::ReleaseCache::default())
         // 单实例：重复启动时唤起已有实例的主浮窗，避免快捷键/托盘冲突
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(dash) = app.get_webview_window("dashboard") {
@@ -1131,6 +1133,9 @@ pub fn run() {
             result
         })
         .invoke_handler(tauri::generate_handler![
+            updates::update_status,
+            updates::check_update,
+            updates::open_update,
             get_settings,
             save_settings,
             set_shortcut,

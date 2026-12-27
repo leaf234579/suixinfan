@@ -121,7 +121,7 @@ pub fn is_mostly_cjk(text: &str) -> bool {
     cjk as f32 / total as f32 > 0.3
 }
 
-fn build_client() -> Result<reqwest::Client, String> {
+pub(crate) fn build_client() -> Result<reqwest::Client, String> {
     let mut builder = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(15))
         .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");

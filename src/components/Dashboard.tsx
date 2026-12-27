@@ -16,11 +16,13 @@ import {
 import { useHistoryStore } from "../stores/history";
 import { useSettingsStore } from "../stores/settings";
 import Ball3D from "./Ball3D";
+import { useUpdates } from "./SoftwareUpdate";
 
 const BALL_W = 72; // 折叠后窗口宽度（逻辑 px，球体 ≈ 快捷方式图标大小）
 const BALL_H = 84; // 折叠后窗口高度（标语 + 球）
 
 export default function Dashboard() {
+  const { status: update } = useUpdates(true);
   const { config, load: loadSettings, save: saveSettings } = useSettingsStore();
   const { recent, refreshRecent } = useHistoryStore();
   const [status, setStatus] = useState("准备就绪");
@@ -245,6 +247,14 @@ export default function Dashboard() {
         <div className="px-5 pb-2 flex items-center gap-2">
           <span className="text-white/90">✦</span>
           <span className="text-[12px] text-white/80">{status}</span>
+          {update?.available && (
+            <button
+              className="ml-auto shrink-0 rounded-full bg-white px-2 py-1 text-[11px] font-semibold text-[var(--lavender-800)]"
+              onClick={() => api.openSettings()}
+            >
+              新版本 v{update.latest} →
+            </button>
+          )}
         </div>
 
         {/* CTA 卡片 */}

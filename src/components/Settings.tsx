@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import TitleBar from "./shared/TitleBar";
+import SoftwareUpdate from "./SoftwareUpdate";
 import { api } from "../lib/tauri";
 import { useSettingsStore } from "../stores/settings";
 import { SOURCE_LANGS, TARGET_LANGS, DEFAULT_CONFIG, type UserConfig } from "../lib/types";
@@ -212,6 +213,7 @@ export default function Settings() {
           }}
         />
 
+        <SoftwareUpdate />
         <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4">
           {/* 快捷键 */}
           {sectionTitle("⌨️", "快捷键")}
