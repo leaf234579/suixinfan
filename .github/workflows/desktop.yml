@@ -7,14 +7,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: desktop-release
+  group: intel-universal-041
   cancel-in-progress: true
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -50,30 +50,3 @@ jobs:
           name: installer-${{ runner.os }}
           path: SuixinTranslate-*
           if-no-files-found: error
-  publish:
-    if: github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: installer-*
-          merge-multiple: true
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          sha256sum SuixinTranslate-* > SHA256SUMS.txt
-          version=$(jq -r .version src-tauri/tauri.conf.json)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test "$version" = "$(jq -r .version package.json)"
-          if gh release view "v$version" >/dev/null 2>&1; then
-            echo "Version already published. Preserving the original release."
-            exit 0
-          fi
-          gh release create "v$version" SuixinTranslate-* SHA256SUMS.txt --target "$GITHUB_SHA" --title "随心翻 $version" --notes-file "releases/$version.md"
